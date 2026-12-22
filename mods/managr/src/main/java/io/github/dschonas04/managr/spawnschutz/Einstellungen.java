@@ -2,11 +2,13 @@
 
 package io.github.dschonas04.managr.spawnschutz;
 
+import static io.github.dschonas04.managr.Eigenschaften.ja;
+
+import io.github.dschonas04.managr.Eigenschaften;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * The contents of {@code config/spawn-guard.properties}.
@@ -113,44 +115,26 @@ public final class Einstellungen {
             werte.schreibe(pfad);
             return werte;
         }
-        try {
-            for (String zeile : Files.readAllLines(pfad)) {
-                int raute = zeile.indexOf('#');
-                if (raute >= 0) {
-                    zeile = zeile.substring(0, raute);
-                }
-                int gleich = zeile.indexOf('=');
-                if (gleich < 0) {
-                    continue;
-                }
-                String schluessel = zeile.substring(0, gleich).trim().toLowerCase(Locale.ROOT);
-                String wert = zeile.substring(gleich + 1).trim();
-                switch (schluessel) {
-                    case "enabled" -> werte.enabled = ja(wert);
-                    case "dimension" -> werte.dimension = wert;
-                    case "center_x" -> werte.centerX = ganz(wert, werte.centerX);
-                    case "center_z" -> werte.centerZ = ganz(wert, werte.centerZ);
-                    case "radius_chunks" -> werte.radiusChunks = ganz(wert, werte.radiusChunks);
-                    case "block_other_sources" -> werte.blockOtherSources = ja(wert);
-                    case "protect_blocks_from_explosions" -> werte.protectBlocksFromExplosions = ja(wert);
-                    case "monster_cap" -> werte.monsterCap = zahl(wert, werte.monsterCap);
-                    case "animal_cap" -> werte.animalCap = zahl(wert, werte.animalCap);
-                    case "water_cap" -> werte.waterCap = zahl(wert, werte.waterCap);
-                    case "ambient_cap" -> werte.ambientCap = zahl(wert, werte.ambientCap);
-                    case "animal_interval" -> werte.animalIntervalTicks =
-                            ganz(wert, werte.animalIntervalTicks);
-                    case "debug" -> werte.debug = ja(wert);
-                    default -> SpawnGuard.LOG.warn("unknown setting '{}' in {}", schluessel, pfad);
-                }
+        Eigenschaften.lies(pfad, SpawnGuard.LOG, (schluessel, wert) -> {
+            switch (schluessel) {
+                case "enabled" -> werte.enabled = ja(wert);
+                case "dimension" -> werte.dimension = wert;
+                case "center_x" -> werte.centerX = ganz(wert, werte.centerX);
+                case "center_z" -> werte.centerZ = ganz(wert, werte.centerZ);
+                case "radius_chunks" -> werte.radiusChunks = ganz(wert, werte.radiusChunks);
+                case "block_other_sources" -> werte.blockOtherSources = ja(wert);
+                case "protect_blocks_from_explosions" -> werte.protectBlocksFromExplosions = ja(wert);
+                case "monster_cap" -> werte.monsterCap = zahl(wert, werte.monsterCap);
+                case "animal_cap" -> werte.animalCap = zahl(wert, werte.animalCap);
+                case "water_cap" -> werte.waterCap = zahl(wert, werte.waterCap);
+                case "ambient_cap" -> werte.ambientCap = zahl(wert, werte.ambientCap);
+                case "animal_interval" -> werte.animalIntervalTicks =
+                        ganz(wert, werte.animalIntervalTicks);
+                case "debug" -> werte.debug = ja(wert);
+                default -> SpawnGuard.LOG.warn("unknown setting '{}' in {}", schluessel, pfad);
             }
-        } catch (IOException fehler) {
-            SpawnGuard.LOG.error("could not read {}, using defaults: {}", pfad, fehler.getMessage());
-        }
+        });
         return werte;
-    }
-
-    private static boolean ja(String wert) {
-        return List.of("true", "yes", "1", "on").contains(wert.toLowerCase(Locale.ROOT));
     }
 
     private static double zahl(String wert, double ersatz) {

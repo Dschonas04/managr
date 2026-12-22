@@ -2,11 +2,13 @@
 
 package io.github.dschonas04.managr.beute;
 
+import static io.github.dschonas04.managr.Eigenschaften.ja;
+
+import io.github.dschonas04.managr.Eigenschaften;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * The contents of {@code config/loot-scaler.properties}.
@@ -56,31 +58,15 @@ public final class Einstellungen {
             werte.schreibe(pfad);
             return werte;
         }
-        try {
-            for (String zeile : Files.readAllLines(pfad)) {
-                int raute = zeile.indexOf('#');
-                if (raute >= 0) {
-                    zeile = zeile.substring(0, raute);
-                }
-                int gleich = zeile.indexOf('=');
-                if (gleich < 0) {
-                    continue;
-                }
-                String schluessel = zeile.substring(0, gleich).trim().toLowerCase(Locale.ROOT);
-                String wert = zeile.substring(gleich + 1).trim();
-                switch (schluessel) {
-                    case "ores" -> werte.ores = zahl(wert, werte.ores);
-                    case "mobs" -> werte.mobs = zahl(wert, werte.mobs);
-                    case "never_zero" -> werte.neverZero = List.of("true", "yes", "1", "on")
-                            .contains(wert.toLowerCase(Locale.ROOT));
-                    case "debug" -> werte.debug = List.of("true", "yes", "1", "on")
-                            .contains(wert.toLowerCase(Locale.ROOT));
-                    default -> LootScaler.LOG.warn("unknown setting '{}' in {}", schluessel, pfad);
-                }
+        Eigenschaften.lies(pfad, LootScaler.LOG, (schluessel, wert) -> {
+            switch (schluessel) {
+                case "ores" -> werte.ores = zahl(wert, werte.ores);
+                case "mobs" -> werte.mobs = zahl(wert, werte.mobs);
+                case "never_zero" -> werte.neverZero = ja(wert);
+                case "debug" -> werte.debug = ja(wert);
+                default -> LootScaler.LOG.warn("unknown setting '{}' in {}", schluessel, pfad);
             }
-        } catch (IOException fehler) {
-            LootScaler.LOG.error("could not read {}, using defaults: {}", pfad, fehler.getMessage());
-        }
+        });
         return werte;
     }
 
